@@ -40,7 +40,7 @@ Beispiel vom echten Gerät (MAC ersetzt): `minFreq` 3500, `maxFreq` 7100, `maxFr
 | `freq` | Frequenz in 1/100 Hz | `frequenz`, `drehzahl` (% der höchsten Stufe) |
 | `freq * dfsFaktor * 60 / 10^6` | Durchfluss in l/h (bei `unit` 1 mal 0,26417 = gal/h); so rechnet die Oberfläche | `durchfluss` |
 | `serviceHour` | Stunden bis zur Reinigung (von 4320 herunter); Verschmutzung = max(5, 100 − serviceHour/4320·100) | `service_h`, `verschmutzung` |
-| `runTime` | Betriebszeit, laut Bibliothek in Minuten | `laufzeit_h` |
+| `runTime` | Betriebszeit in Minuten (am Gerät geprüft), zählt nicht ab Kauf | `laufzeit_h` |
 | `sollStep` | Konstant: Stufe 0–14 | `konstant` (l/h) |
 | `freqSoll` | Manuell: Frequenz in 1/100 Hz | `manuell_stufe` (nächste Stufe 1–15) |
 | `nm_dfs_soll_day`/`_night` | Bio: Stufe am Tag/in der Nacht | `bio_tag`, `bio_nacht` (l/h) |
@@ -82,7 +82,7 @@ Nie gesendet: Netzwerk-, Zeit- und Benutzereinstellungen, Firmware-Update (`STAR
 
 - **Alle Schreibwege.** Aus der Weboberfläche des Filters abgeleitet und gegen einen nachgebauten Filter getestet, aber noch nie am echten Filter ausgeführt (nur mit Ricos Go).
 - Ob der Filter nach `pumpe 0` wirklich nach `turnOffTime` von selbst anläuft (die Oberfläche setzt 600 s und zählt herunter).
-- Einheit von `runTime` (laut Bibliothek Minuten: 381890 → 6364 h ≈ 265 Tage Laufzeit); die Weboberfläche zeigt den Wert nicht an.
+- Wann der Filter `runTime` zurücksetzt. Am echten Gerät geprüft (2026-12-08): der Zähler steigt um 1 je Minute (`actualTime` gleich), also Minuten. Er stand bei 382503 (≈ 265 Tage), der Filter läuft laut Rico aber schon deutlich länger; der Zähler beginnt also nicht beim Kauf (vermutlich bei Firmware-Update oder Stromausfall neu). Die Weboberfläche zeigt den Wert nicht an.
 - Die Oberfläche begrenzt beim Lesen `sollStep`, `nm_dfs_soll_*` und `pm_dfs_soll_*` auf 10, ihr Regler erlaubt aber 0–14 (Standard 14). Das Plugin erlaubt 0–14.
 - Wie viele Verbindungen der Filter gleichzeitig zulässt (Plugin, Browser, App).
 - Andere Modelle (350, 600T, 700), US-Einheit, EHEIM-Netz mit mehreren Geräten.

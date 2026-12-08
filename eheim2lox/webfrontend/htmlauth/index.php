@@ -193,7 +193,7 @@ Eine Einstellung einer Betriebsart schaltet den Filter in diese Betriebsart (z. 
         ['drehzahl', '%', 'Frequenz bezogen auf die höchste Stufe'],
         ['verschmutzung', '%', 'Verschmutzung laut Filter (5–100, steigt bis zur nächsten Reinigung)'],
         ['service_h', 'h', 'Stunden bis zur nächsten Reinigung (zählt von 4320 herunter)'],
-        ['laufzeit_h', 'h', 'Betriebsstunden der Pumpe'],
+        ['laufzeit_h', 'h', 'Betriebsstunden laut Zähler des Filters (zählt nicht ab Kauf, der Filter setzt ihn selbst zurück)'],
         ['stoerung', '0–9', 'Störung: 0 keine, 1 Rotor blockiert, 2 Luft im Filter, 3 Temperatur zu hoch, 9 andere'],
         ['stoerung_text', 'Text', 'Störung als Text'],
         ['kalibrierung', '0/1', '1 = Filter kalibriert gerade'],
