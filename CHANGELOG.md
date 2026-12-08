@@ -2,6 +2,13 @@
 
 Alle Änderungen am Plugin. Versionen nach Schema MAJOR.MINOR.PATCH (Bugfix → PATCH, Funktion → MINOR, umbenannte Topics → MAJOR).
 
+## [0.1.2] - 2026-12-08
+
+### Behoben
+- Einstellungen: Leere Zeilen der Geräteliste waren ab Werk auf „Aktiv“ gestellt. Jetzt sind sie aus; für ein neues Gerät den Schalter einschalten.
+- „Jetzt abfragen“ (Reiter Filter und Test): Die Seite bat darum, sie neu zu laden, aber Neuladen schickte das Formular noch einmal ab, und im Reiter Test gab es keine Werte zu sehen. Jetzt wartet die Seite bis zu 8 s, bis der Dienst abgefragt hat, und zeigt danach den Reiter Filter mit den neuen Werten.
+- Nach „Speichern“, „Jetzt abfragen“ und „Dienst neu starten“ leitet die Seite weiter (Post/Redirect/Get): Neuladen zeigt den aktuellen Stand, statt das Formular erneut zu senden.
+
 ## [0.1.1] - 2026-12-08
 
 ### Geändert

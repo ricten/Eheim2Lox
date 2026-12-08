@@ -591,6 +591,7 @@ foreach (['einstellungen', 'mqtt', 'loxone', 'filter', 'test', 'logs'] as $tab) 
 [$o] = $uiRun('einstellungen');
 check('UI Einstellungen: vier Filterzeilen, Felder, Schalter, Speichern', [substr_count($o, 'name="geraete['), str_contains($o, 'name="geraete[0][name]" value="filter"'), str_contains($o, 'name="geraete[1][aktiv]" value="1">'), str_contains($o, 'name="geraete[0][aktiv]" value="1" checked'),
     str_contains($o, 'name="intervall"'), str_contains($o, 'name="befehle" value="1" checked'), str_contains($o, 'lb-btn lb-btn-primary')], [12, true, true, true, true, true, true]);
+check('UI Einstellungen: leere Zeilen sind nicht aktiv', [str_contains($o, 'name="geraete[2][aktiv]" value="1">'), str_contains($o, 'name="geraete[3][aktiv]" value="1">')], [true, true]);
 check('UI Einstellungen: Hinweise (keine Anmeldung, ab Werk gesperrt, Wartungspause)', [str_contains($o, 'keine Anmeldung'), str_contains($o, 'Ab Werk gesperrt'), str_contains($o, 'Wartungspause')], [true, true, true]);
 Util::jsonSave("$uiDir/dev/eheim.json", EheimConfig::defaults());
 [$o] = $uiRun('einstellungen');
@@ -641,12 +642,30 @@ $schreibeStatus(['time' => time() - 120]);
 check('UI Filter: Dienst laeuft nicht = Hinweis', str_contains($o, 'Der Dienst läuft nicht'), true);
 $schreibeStatus();
 @unlink("$uiDir/dev/run/abfrage.flag");
+$t0 = microtime(true);
+[$o, $e] = $uiPost('abfragen', 'test');
+$dauerAbfrage = microtime(true) - $t0;
+check('UI: Abfrage ohne Antwort des Dienstes: Flag-Datei, wartet hoechstens 8 s, leitet zum Reiter Filter weiter', [$bad($o, $e), file_exists("$uiDir/dev/run/abfrage.flag"), $dauerAbfrage > 7 && $dauerAbfrage < 12, trim($o)],
+    [false, true, true, '<!--WEITER:filter-->']);
+[$o] = $uiRun('filter', ['STUB_SITZUNG' => '1']);
+check('UI: nach der Weiterleitung die Meldung "noch nicht fertig", beim Neuladen nicht mehr', [str_contains($o, 'der Dienst ist noch nicht fertig'), str_contains($uiRun('filter', ['STUB_SITZUNG' => '1'])[0], 'noch nicht fertig')], [true, false]);
+@unlink("$uiDir/dev/run/abfrage.flag");
+$dienst = startProc([$php, __DIR__ . '/fake_dienst.php', "$uiDir/dev/run/abfrage.flag", "$uiDir/dev/run/status.json", 'filter']);
 [$o, $e] = $uiPost('abfragen', 'filter');
-check('UI: Abfrage anfordern legt die Flag-Datei fuer den Dienst an', [$bad($o, $e), file_exists("$uiDir/dev/run/abfrage.flag"), str_contains($o, 'Abfrage angefordert')], [false, true, true]);
+stopProc($dienst);
+[$o2] = $uiRun('filter', ['STUB_SITZUNG' => '1']);
+check('UI: Abfrage, die der Dienst ausfuehrt: Weiterleitung, Meldung "Werte sind aktuell", Flag-Datei abgeholt', [$bad($o, $e), trim($o), str_contains($o2, 'Abfrage ausgeführt, die Werte sind aktuell.'), file_exists("$uiDir/dev/run/abfrage.flag")],
+    [false, '<!--WEITER:filter-->', true, false]);
 $schreibeStatus(['time' => time() - 120]);
 @unlink("$uiDir/dev/run/abfrage.flag");
 [$o] = $uiPost('abfragen', 'filter');
-check('UI: Abfrage ohne laufenden Dienst = Fehlermeldung, keine Flag-Datei', [file_exists("$uiDir/dev/run/abfrage.flag"), str_contains($o, 'Der Dienst läuft nicht')], [false, true]);
+[$o2] = $uiRun('filter', ['STUB_SITZUNG' => '1']);
+check('UI: Abfrage ohne laufenden Dienst = Fehlermeldung, keine Flag-Datei', [file_exists("$uiDir/dev/run/abfrage.flag"), trim($o), str_contains($o2, 'Der Dienst läuft nicht. Er wird vom Wächter')], [false, '<!--WEITER:filter-->', true]);
+$schreibeStatus();
+[$o] = $uiPost('speichern', 'einstellungen');
+[$o2] = $uiRun('einstellungen', ['STUB_SITZUNG' => '1']);
+check('UI: Speichern leitet zum selben Reiter weiter und meldet es dort', [trim($o), str_contains($o2, 'Einstellungen gespeichert.')], ['<!--WEITER:einstellungen-->', true]);
+Util::jsonSave("$uiDir/dev/eheim.json", $uiConf);
 [$o] = $uiRun('logs');
 check('UI logs: zeigt die Logdatei', str_contains($o, 'Testzeile'), true);
 $schreibeStatus();

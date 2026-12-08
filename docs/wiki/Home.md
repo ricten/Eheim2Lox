@@ -4,7 +4,7 @@
 
 **Eheim2Lox** ist ein LoxBerry-Plugin für den Außenfilter **EHEIM professionel 5e** (350, 450, 600T, 700). Es liest den Zustand des Filters im eigenen Netz (ohne Cloud, ohne Anmeldung), veröffentlicht ihn an den MQTT-Broker des LoxBerry und nimmt Befehle aus Loxone an. Über das LoxBerry-MQTT-Gateway gelangen die Werte als virtuelle Eingänge in den Loxone Miniserver.
 
-> **Stand: Beta (0.1.1).** Lesen und alle Befehle sind an einem echten professionel 5e 450 (Firmware 1.0.32) geprüft. Die Modelle 350, 600T und 700 sowie US-Einheiten sind nach dem Protokoll umgesetzt, aber ungetestet. Rückmeldungen sind willkommen.
+> **Stand: Beta (0.1.2).** Lesen und alle Befehle sind an einem echten professionel 5e 450 (Firmware 1.0.32) geprüft. Die Modelle 350, 600T und 700 sowie US-Einheiten sind nach dem Protokoll umgesetzt, aber ungetestet. Rückmeldungen sind willkommen.
 
 ## Was kann das Plugin?
 

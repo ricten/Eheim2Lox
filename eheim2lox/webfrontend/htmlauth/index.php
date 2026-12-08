@@ -37,7 +37,44 @@ $tab = $_GET['tab'] ?? 'einstellungen';
 if (!in_array($tab, ['einstellungen', 'mqtt', 'loxone', 'filter', 'test', 'logs'], true)) {
     $tab = 'einstellungen';
 }
-$meldungen = [];
+// Meldungen der letzten Aktion (nach der Weiterleitung aus der Sitzung)
+$meldungen = isset($_SESSION['ehm_meldungen']) && is_array($_SESSION['ehm_meldungen']) ? $_SESSION['ehm_meldungen'] : [];
+unset($_SESSION['ehm_meldungen']);
+
+/**
+ * Nach einer Aktion auf einen Reiter weiterleiten (Post/Redirect/Get): Neuladen zeigt dann den aktuellen Stand,
+ * statt das Formular noch einmal zu senden. Die Meldungen stehen bis zum nächsten Aufruf in der Sitzung.
+ */
+function weiterleiten(string $tab, array $meldungen): void
+{
+    $_SESSION['ehm_meldungen'] = $meldungen;
+    session_write_close();
+    header('Location: ?tab=' . rawurlencode($tab), true, 303);
+    echo '<!--WEITER:' . h($tab) . '-->';
+    exit;
+}
+
+/**
+ * Hat der Dienst seit $start neu abgefragt? Ja, wenn er die Anforderung abgeholt hat und jeder erreichbare Filter
+ * seitdem geantwortet hat (nicht erreichbare ändern ihren Stand nicht und zählen nicht).
+ */
+function abfrageFertig(Paths $paths, int $start): bool
+{
+    clearstatcache();
+    if (is_file($paths->abfrageFile())) {
+        return false;
+    }
+    $s = Util::jsonLoad($paths->statusFile());
+    if ((int)($s['time'] ?? 0) <= $start) {
+        return false;
+    }
+    foreach ((is_array($s['geraete'] ?? null) ? $s['geraete'] : []) as $g) {
+        if (!empty($g['online']) && (int)($g['ts'] ?? 0) < $start) {
+            return false;
+        }
+    }
+    return true;
+}
 
 // ------------------------------------------------------------ Aktionen
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -46,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Ungueltiges Formular-Token, Seite neu laden.');
     }
     $aktion = (string)($_POST['aktion'] ?? '');
+    $meldungen = [];
     if ($aktion === 'speichern') {
         $neu = EheimConfig::fromPost($ecfg, $_POST);
         if (Util::jsonSave($paths->config, $neu)) {
@@ -53,22 +91,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $meldungen[] = 'FEHLER: Einstellungen konnten nicht gespeichert werden.';
         }
-        $ecfg = $neu;
+        weiterleiten($tab, $meldungen);
     } elseif ($aktion === 'neustart') {
         exec(escapeshellarg(LBPBINDIR . '/stop.sh') . ' 2>&1');
         exec(escapeshellarg(LBPBINDIR . '/start.sh') . ' 2>&1');
-        $meldungen[] = 'Dienst neu gestartet.';
+        weiterleiten($tab, ['Dienst neu gestartet.']);
     } elseif ($aktion === 'abfragen') {
         $s = Util::jsonLoad($paths->statusFile());
         if (isset($s['time']) && time() - (int)$s['time'] <= 10) {
-            if (@file_put_contents($paths->abfrageFile(), (string)time()) !== false) {
-                $meldungen[] = 'Abfrage angefordert. Die Werte erscheinen nach wenigen Sekunden (Seite neu laden).';
+            $start = time();
+            if (@file_put_contents($paths->abfrageFile(), (string)$start) !== false) {
+                // auf die Abfrage des Dienstes warten (höchstens 8 s), dann die Werte im Reiter Filter zeigen
+                $bis = microtime(true) + 8;
+                $fertig = false;
+                while (!$fertig && microtime(true) < $bis) {
+                    usleep(250000);
+                    $fertig = abfrageFertig($paths, $start);
+                }
+                $meldungen[] = $fertig ? 'Abfrage ausgeführt, die Werte sind aktuell.'
+                    : 'Abfrage angefordert, der Dienst ist noch nicht fertig. Die Werte erscheinen nach wenigen Sekunden (Seite neu laden).';
             } else {
                 $meldungen[] = 'FEHLER: Die Abfrage konnte nicht angefordert werden.';
             }
         } else {
             $meldungen[] = 'FEHLER: Der Dienst läuft nicht. Er wird vom Wächter spätestens nach einer Minute gestartet; „Dienst neu starten“ geht auch sofort.';
         }
+        weiterleiten('filter', $meldungen);
     }
 }
 
@@ -111,7 +159,7 @@ LBWeb::lbheader('Eheim2Lox ' . AppVersion::CURRENT, '', '', true);
     $problem = EheimConfig::problem($ecfg);
     $zeilen = $ecfg['geraete'];
     while (count($zeilen) < EheimConfig::MAX_GERAETE) {
-        $zeilen[] = ['name' => '', 'host' => '', 'aktiv' => true];
+        $zeilen[] = ['name' => '', 'host' => '', 'aktiv' => false];
     }
     ?>
 <form method="post" action="<?= $basis ?>einstellungen">
@@ -130,7 +178,7 @@ LBWeb::lbheader('Eheim2Lox ' . AppVersion::CURRENT, '', '', true);
 <?php } ?>
 </table></div>
 <p class="hinweis">Bis zu <?= EheimConfig::MAX_GERAETE ?> Außenfilter EHEIM professionel 5e (350, 450, 600T, 700) im WLAN. Die Adresse steht in der EHEIM-Oberfläche unter den Netzwerkeinstellungen bzw. im Router; am besten im Router eine feste IP vergeben.
-Der Name erscheint in den Topics (<code>eheim/&lt;name&gt;/…</code>): nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“. Eine leere Zeile wird nicht gespeichert.
+Der Name erscheint in den Topics (<code>eheim/&lt;name&gt;/…</code>): nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“. Eine leere Zeile wird nicht gespeichert; für einen neuen Filter den Schalter „Aktiv“ einschalten.
 Der Filter hat keine Anmeldung; das Plugin spricht ihn im eigenen Netz an (WebSocket wie seine eigene Weboberfläche), nicht über eine Cloud.
 Hängen mehrere EHEIM-Geräte im EHEIM-Netz zusammen, die Adresse des Filters selbst eintragen.</p>
 <div class="lb-form-row"><label class="lb-form-label" for="intervall">Abfragen alle … Sekunden (<?= EheimConfig::INTERVALL_MIN ?>–<?= EheimConfig::INTERVALL_MAX ?>)</label>

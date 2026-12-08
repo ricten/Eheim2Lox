@@ -5,7 +5,7 @@
 ^ Autor | Rico Tengler |
 ^ Logo | {{:plugins:eheim2lox:eheim2lox.png?64|Eheim2Lox}} |
 ^ Status | BETA |
-^ Version | 0.1.1 |
+^ Version | 0.1.2 |
 ^ Min. LB Version | 4.0.0.0 |
 ^ Release Download | https://github.com/ricten/Eheim2Lox/releases/latest/download/eheim2lox.zip |
 ^ Pre-Release Download | - |
@@ -165,5 +165,6 @@ Weitere Hinweise: [[https://github.com/ricten/Eheim2Lox/blob/main/docs/wiki/Fehl
 ===== 8. Changelog =====
 
 ^ Version ^ Änderung ^
+| 0.1.2 | Leere Zeilen der Einstellungen sind nicht mehr ab Werk aktiv; „Jetzt abfragen“ wartet auf die Abfrage und zeigt danach die Werte, Neuladen der Seite nach Speichern oder Abfragen sendet das Formular nicht noch einmal |
 | 0.1.1 | Alle Befehle am echten professionel 5e 450 geprüft; Beschreibung von ''konstant'', ''manuell_stufe'' und ''laufzeit_h'' korrigiert, Reiter Filter zeigt Konstant und Manuell nur bei laufender Betriebsart |
 | 0.1.0 | Erste Version (Beta): bis zu vier Filter lokal per WebSocket, Zustand, Störung, Verschmutzung und Einstellungen per MQTT, Befehle (ab Werk gesperrt, mit Quittung), PHP-Prüfung bei Installation und Update, Weboberfläche im LoxBerry Design System |
