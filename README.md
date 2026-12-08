@@ -4,7 +4,7 @@ LoxBerry-Plugin für den Außenfilter **EHEIM professionel 5e** (350, 450, 600T,
 
 <img src="docs/logo/eheim2lox.png" width="160" alt="Eheim2Lox">
 
-**Version 0.1.0 (Beta).** Lesen am echten Gerät geprüft (professionel 5e 450, Firmware 1.0.32). Die Befehle sind nach der Weboberfläche des Filters gebaut und gegen einen nachgebauten Filter getestet, am echten Gerät aber noch ungeprüft.
+**Version 0.1.1 (Beta).** Lesen und alle Befehle am echten Gerät geprüft (professionel 5e 450, Firmware 1.0.32), siehe [SPEZIFIKATION.md](SPEZIFIKATION.md).
 
 ## Was es kann
 

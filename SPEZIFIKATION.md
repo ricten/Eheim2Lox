@@ -41,8 +41,8 @@ Beispiel vom echten Gerät (MAC ersetzt): `minFreq` 3500, `maxFreq` 7100, `maxFr
 | `freq * dfsFaktor * 60 / 10^6` | Durchfluss in l/h (bei `unit` 1 mal 0,26417 = gal/h); so rechnet die Oberfläche | `durchfluss` |
 | `serviceHour` | Stunden bis zur Reinigung (von 4320 herunter); Verschmutzung = max(5, 100 − serviceHour/4320·100) | `service_h`, `verschmutzung` |
 | `runTime` | Betriebszeit in Minuten (am Gerät geprüft), zählt nicht ab Kauf | `laufzeit_h` |
-| `sollStep` | Konstant: Stufe 0–14 | `konstant` (l/h) |
-| `freqSoll` | Manuell: Frequenz in 1/100 Hz | `manuell_stufe` (nächste Stufe 1–15) |
+| `sollStep` | Sollstufe 0–14 der **laufenden** Betriebsart (am Gerät geprüft: im Bio-Modus tagsüber die Tagesstufe, nachts die Nachtstufe); einen eigenen gespeicherten Konstant-Wert meldet der Filter nicht | `konstant` (l/h) |
+| `freqSoll` | Sollfrequenz der laufenden Betriebsart in 1/100 Hz (ebenso kein eigener Manuell-Wert) | `manuell_stufe` (nächste Stufe 1–15) |
 | `nm_dfs_soll_day`/`_night` | Bio: Stufe am Tag/in der Nacht | `bio_tag`, `bio_nacht` (l/h) |
 | `end_time_night_mode`/`start_time_night_mode` | Bio: Tagesbeginn/Nachtbeginn in Minuten | `bio_tagesbeginn`, `bio_nachtbeginn` |
 | `pm_dfs_soll_high`/`_low`, `pm_time_high`/`_low` | Puls: Stufen und Dauer in s | `puls_hoch`, `puls_tief`, `puls_zeit_hoch`, `puls_zeit_tief` |
@@ -66,7 +66,7 @@ Geprüft am echten Gerät um 23:55 Uhr (Nacht im Bio-Modus, Nachtstufe 0 = 400 l
 | `manuell` 1–15 | `START_FILTER_NORMAL_MODE_WITHOUT_COMP` `frequency` = Hz der Stufe · 100 |
 | `bio_*` | `START_NOCTURNAL_MODE` `dfs_soll_day`, `dfs_soll_night`, `end_time_night_mode`, `start_time_night_mode`, `sync`, `partnerName` (unverändert zurück) |
 | `puls_*` | `START_FILTER_PULSE_MODE` `time_high`, `time_low` (10–300 s, Schritt 5), `dfs_soll_high`, `dfs_soll_low` |
-| `modus` | das passende `START_*` mit den im Filter gespeicherten Werten |
+| `modus` | das passende `START_*` mit den im Filter gespeicherten Werten (Konstant und Manuell: mit der aktuellen Sollstufe bzw. -frequenz, der Durchfluss bleibt also zunächst gleich) |
 
 Jede Nachricht startet die Betriebsart (wie in der Oberfläche). Das Plugin sendet nur, wenn der Zielwert nicht schon im Filter steht, fragt danach `GET_FILTER_DATA` (0,5 s, dann alle 1,5 s) und quittiert `ausgefuehrt`, sobald die Filterdaten das Ziel zeigen; nach 8 s `abgelehnt: Der Filter hat den Befehl nicht übernommen`.
 
@@ -78,11 +78,20 @@ Nie gesendet: Netzwerk-, Zeit- und Benutzereinstellungen, Firmware-Update (`STAR
 - Bleibt die Antwort 5 s aus, ist das ein Fehlschlag; nach zwei Fehlschlägen in Folge `online` 0, Verbindung zu und neuer Versuch mit wachsendem Abstand bis 60 s.
 - Welcher Filter: das Gerät an der Adresse, wenn es ein Filter ist (`MESH_NETWORK.from`), sonst der einzige Filter im EHEIM-Netz.
 
+## Befehlstest am echten Filter (2026-12-08, professionel 5e 450, Firmware 1.0.32)
+
+Mit Ricos Freigabe über den Dienst und MQTT geprüft, danach alles zurückgestellt:
+- Alle Befehle funktionieren und werden in 1–4 s quittiert: `bio_tag`, `bio_nacht`, `bio_tagesbeginn`, `bio_nachtbeginn` (auch als Minuten), `modus` 1–4 (auch als Wort), `konstant`, `puls_hoch`, `puls_tief`, `puls_zeit_hoch`, `puls_zeit_tief`, `manuell`, `pumpe` 0/1. Durchflüsse werden auf die nächste Stufe gerundet (800 → 805, 450 → 460). Ungültige Werte (`manuell 20`) werden ohne Senden abgelehnt.
+- Stufen über 10 nimmt der Filter an (Puls hoch Stufe 11 = 875 l/h war schon so eingestellt).
+- `pumpe 0`: Pumpe steht, `turnOffTime` zählt von 600 s herunter (591, 581 …); `pumpe 1` startet sie sofort wieder in der vorherigen Betriebsart.
+- `sollStep` und `freqSoll` folgen der laufenden Betriebsart (siehe Tabelle oben).
+- Der berechnete Durchfluss schwankt beim Wechsel der Betriebsart, im Puls-Betrieb und kurz nach dem Anlaufen stark und lag einzeln über der höchsten Stufe (bis 1968 l/h); nach einigen Sekunden stimmt er wieder (839 l/h bei Stufe 840).
+- Keine E-Mail, IP, MAC oder WLAN-Daten in Log, MQTT oder `status.json`.
+
 ## Offen (am echten Gerät noch nicht geprüft)
 
-- **Alle Schreibwege.** Aus der Weboberfläche des Filters abgeleitet und gegen einen nachgebauten Filter getestet, aber noch nie am echten Filter ausgeführt (nur mit Ricos Go).
-- Ob der Filter nach `pumpe 0` wirklich nach `turnOffTime` von selbst anläuft (die Oberfläche setzt 600 s und zählt herunter).
+- Ob der Filter nach `pumpe 0` nach Ablauf der 600 s wirklich von selbst anläuft (der Zähler läuft herunter; abgewartet wurde er nicht).
 - Wann der Filter `runTime` zurücksetzt. Am echten Gerät geprüft (2026-12-08): der Zähler steigt um 1 je Minute (`actualTime` gleich), also Minuten. Er stand bei 382503 (≈ 265 Tage), der Filter läuft laut Rico aber schon deutlich länger; der Zähler beginnt also nicht beim Kauf (vermutlich bei Firmware-Update oder Stromausfall neu). Die Weboberfläche zeigt den Wert nicht an.
-- Die Oberfläche begrenzt beim Lesen `sollStep`, `nm_dfs_soll_*` und `pm_dfs_soll_*` auf 10, ihr Regler erlaubt aber 0–14 (Standard 14). Das Plugin erlaubt 0–14.
+- Die Oberfläche begrenzt beim Lesen `sollStep`, `nm_dfs_soll_*` und `pm_dfs_soll_*` auf 10, ihr Regler erlaubt aber 0–14 (Standard 14). Das Plugin erlaubt 0–14; Stufe 11 ist am Gerät geprüft, 12–14 nicht.
 - Wie viele Verbindungen der Filter gleichzeitig zulässt (Plugin, Browser, App).
 - Andere Modelle (350, 600T, 700), US-Einheit, EHEIM-Netz mit mehreren Geräten.

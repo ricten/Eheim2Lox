@@ -198,8 +198,8 @@ Eine Einstellung einer Betriebsart schaltet den Filter in diese Betriebsart (z. 
         ['stoerung_text', 'Text', 'Störung als Text'],
         ['kalibrierung', '0/1', '1 = Filter kalibriert gerade'],
         ['fuetterpause_rest', 's', 'Restzeit der Pause nach dem Füttern (mit autofeeder+)'],
-        ['konstant', 'l/h', 'Konstant: eingestellter Durchfluss'],
-        ['manuell_stufe', '1–15', 'Manuell: eingestellte Stufe (nächstliegende, falls der Filter eine Zwischenfrequenz hat)'],
+        ['konstant', 'l/h', 'Sollwert der laufenden Betriebsart als Durchfluss (der Filter speichert für Konstant keinen eigenen Wert; nur bei Betriebsart 1 ist das der Konstant-Wert)'],
+        ['manuell_stufe', '1–15', 'Sollfrequenz der laufenden Betriebsart als Stufe (nächstliegende; nur bei Betriebsart 4 ist das die Manuell-Stufe)'],
         ['bio_tag', 'l/h', 'Bio: Durchfluss am Tag'],
         ['bio_nacht', 'l/h', 'Bio: Durchfluss in der Nacht'],
         ['bio_tagesbeginn', 'min', 'Bio: Beginn des Tages in Minuten seit Mitternacht'],
@@ -292,11 +292,12 @@ foreach ($geraete as $name => $g) {
     $zeile('Durchfluss', wert($f['durchfluss'], $e) . ' · ' . wert($f['frequenz'], 'Hz') . ' · ' . wert($f['drehzahl'], '%'));
     $zeile('Verschmutzung', '<span class="ehm-balken"><span style="width:' . (int)$f['verschmutzung'] . '%"></span></span>' . wert($f['verschmutzung'], '%')
         . ' · Reinigung in ' . wert($f['service_h'], 'h') . ' · Betriebsstunden ' . wert($f['laufzeit_h'], 'h'));
-    $zeile('Konstant', wert($f['konstant'], $e), $modus === EheimProtokoll::MODUS_KONSTANT);
+    // Konstant und Manuell haben im Filter keinen eigenen gespeicherten Wert: er meldet nur die Sollstufe der laufenden Betriebsart
+    $zeile('Konstant', $modus === EheimProtokoll::MODUS_KONSTANT ? wert($f['konstant'], $e) : '–', $modus === EheimProtokoll::MODUS_KONSTANT);
     $zeile('Bio', 'Tag ' . wert($f['bio_tag'], $e) . ' ab ' . ($f['bio_tagesbeginn'] !== null ? h(EheimProtokoll::hhmm((int)$f['bio_tagesbeginn'])) . ' Uhr' : '-')
         . ' · Nacht ' . wert($f['bio_nacht'], $e) . ' ab ' . ($f['bio_nachtbeginn'] !== null ? h(EheimProtokoll::hhmm((int)$f['bio_nachtbeginn'])) . ' Uhr' : '-'), $modus === EheimProtokoll::MODUS_BIO);
     $zeile('Puls', 'hoch ' . wert($f['puls_hoch'], $e) . ' für ' . wert($f['puls_zeit_hoch'], 's') . ' · tief ' . wert($f['puls_tief'], $e) . ' für ' . wert($f['puls_zeit_tief'], 's'), $modus === EheimProtokoll::MODUS_PULS);
-    $zeile('Manuell', 'Stufe ' . wert($f['manuell_stufe']), $modus === EheimProtokoll::MODUS_MANUELL);
+    $zeile('Manuell', $modus === EheimProtokoll::MODUS_MANUELL ? 'Stufe ' . wert($f['manuell_stufe']) : '–', $modus === EheimProtokoll::MODUS_MANUELL);
     echo '</table></div>';
     echo '</div>';
 }
