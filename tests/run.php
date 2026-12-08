@@ -650,6 +650,7 @@ check('UI: Abfrage ohne Antwort des Dienstes: Flag-Datei, wartet hoechstens 8 s,
 [$o] = $uiRun('filter', ['STUB_SITZUNG' => '1']);
 check('UI: nach der Weiterleitung die Meldung "noch nicht fertig", beim Neuladen nicht mehr', [str_contains($o, 'der Dienst ist noch nicht fertig'), str_contains($uiRun('filter', ['STUB_SITZUNG' => '1'])[0], 'noch nicht fertig')], [true, false]);
 @unlink("$uiDir/dev/run/abfrage.flag");
+$schreibeStatus();                     // nach 8 s Warten ist der Status sonst fast zu alt („Dienst läuft nicht“)
 $dienst = startProc([$php, __DIR__ . '/fake_dienst.php', "$uiDir/dev/run/abfrage.flag", "$uiDir/dev/run/status.json", 'filter']);
 [$o, $e] = $uiPost('abfragen', 'filter');
 stopProc($dienst);
