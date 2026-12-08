@@ -14,7 +14,7 @@ Ergebnis: `eheim2lox-<version>.zip` und ein gleiches `eheim2lox.zip` ohne Versio
 
 1. LoxBerry-Oberfläche → **Plugin-Verwaltung** → **Plugin installieren**.
 2. ZIP hochladen und installieren. Vorher prüft die Installation, ob PHP 7.4 oder neuer da ist; sonst bricht sie mit einer Meldung im Installationslog ab. Die Installation startet den Dienst.
-3. Plugin **Eheim2Lox** öffnen, Reiter **Einstellungen**: Name (z. B. `filter`) und Adresse des Filters eintragen, **Speichern** (siehe [Konfiguration](Konfiguration.md)). Die Adresse steht in der EHEIM-Oberfläche unter den Netzwerkeinstellungen bzw. im Router.
+3. Plugin **Eheim2Lox** öffnen, Reiter **Einstellungen**: Name (z. B. `filter`) und Adresse des Filters eintragen, Schalter **Aktiv** einschalten (leere Zeilen sind ab Werk aus), **Speichern** (siehe [Konfiguration](Konfiguration.md)). Die Adresse steht in der EHEIM-Oberfläche unter den Netzwerkeinstellungen bzw. im Router.
 4. Im **MQTT Gateway** das Abo `eheim/#` eintragen: Beim Gateway V1 macht das die Abo-Datei des Plugins, beim **Gateway V2** muss es von Hand unter „Abonnements“ stehen. Der Reiter **MQTT** zeigt, ob es steht.
 5. Reiter **Test** → **Selbstprüfung**: liest jeden Filter einmal (nur lesend).
 6. Nach kurzer Zeit erscheinen die Werte im Reiter **Filter** und unter `eheim/<filter>/…` (siehe [MQTT-Topics](MQTT-Topics.md)).

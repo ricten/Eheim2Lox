@@ -22,7 +22,7 @@ Eheim2Lox bindet den Außenfilter **EHEIM professionel 5e** (350, 450, 600T, 700
 **Installation**
 
 1. ZIP in der Plugin-Verwaltung installieren: `https://github.com/ricten/Eheim2Lox/releases/latest/download/eheim2lox.zip`
-2. Im Plugin unter Einstellungen Name und IP des Filters eintragen, speichern.
+2. Im Plugin unter Einstellungen Name und IP des Filters eintragen, Schalter „Aktiv“ einschalten, speichern.
 3. Im MQTT Gateway das Abo `eheim/#` eintragen (Gateway V1 über die Abo-Datei des Plugins, **Gateway V2 von Hand**; der Reiter MQTT zeigt es).
 4. Befehle bei Bedarf im Plugin freigeben. Virtueller Ausgang: `/dev/udp/<LoxBerry-IP>/11884`, Befehl z. B. `publish eheim/befehl/filter/pumpe 0`.
 

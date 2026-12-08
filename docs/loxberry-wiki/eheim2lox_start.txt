@@ -40,7 +40,7 @@ Eigenschaften:
 
   - ZIP von der Release-Seite herunterladen oder im LoxBerry-Shop installieren.
   - LoxBerry → **Plugin-Verwaltung** → **Plugin installieren**. Die Installation startet den Dienst.
-  - Plugin **Eheim2Lox** öffnen, Reiter **Einstellungen**: Name (z. B. ''filter'') und Adresse des Filters eintragen, speichern.
+  - Plugin **Eheim2Lox** öffnen, Reiter **Einstellungen**: Name (z. B. ''filter'') und Adresse des Filters eintragen, den Schalter **Aktiv** einschalten (leere Zeilen sind ab Werk aus), speichern.
   - Im **MQTT Gateway** das Abo ''eheim/#'' eintragen (siehe 5.1). Der Reiter **MQTT** zeigt, ob es steht.
   - Reiter **Test** → **Selbstprüfung** (liest jeden Filter einmal). Die Werte erscheinen im Reiter **Filter** und unter ''eheim/<filter>/*''.
 
@@ -58,12 +58,12 @@ Plugin entfernen. Dienst und RAM-Daten werden gelöscht.
 
 ===== 3. Konfiguration (LoxBerry) =====
 
-Reiter: **Einstellungen · MQTT · Einbindung in Loxone · Filter · Test · Logdateien**. Änderungen wirken ohne Neustart; jeder Reiter speichert nur seine eigenen Einstellungen.
+Reiter: **Einstellungen · MQTT · Einbindung in Loxone · Filter · Test · Logdateien**. Änderungen wirken ohne Neustart; jeder Reiter speichert nur seine eigenen Einstellungen. Nach Speichern, Abfragen oder Neustart lässt sich die Seite gefahrlos neu laden (das Formular wird nicht noch einmal gesendet).
 
 ==== 3.1 Einstellungen ====
 
 ^ Einstellung ^ Standard ^ Beschreibung ^
-| Filter (bis zu 4) | leer | je Zeile: aktiv, Name im Topic (nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“), Adresse (IP oder Hostname) |
+| Filter (bis zu 4) | leer, nicht aktiv | je Zeile: aktiv, Name im Topic (nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“), Adresse (IP oder Hostname). Für einen neuen Filter den Schalter „Aktiv“ einschalten; eine leere Zeile wird nicht gespeichert |
 | Abfragen alle … Sekunden | 10 | 5–300 |
 | Befehle freigeben | aus | erlaubt alle Befehle aus Loxone |
 
@@ -81,8 +81,9 @@ Oben zeigt ein farbiges Feld das **Gateway-Abo** (grün ab einem passenden Abo, 
 ==== 3.3 Filter, Test und Logdateien ====
 
 ^ Seite ^ Wirkung ^
-| Filter | je Filter Pumpe, Störung, Betriebsart, Durchfluss mit Frequenz und Drehzahl, Verschmutzung, Betriebsstunden und die Einstellungen der Betriebsarten (die aktive fett); „Jetzt abfragen“ |
+| Filter | je Filter Pumpe, Störung, Betriebsart, Durchfluss mit Frequenz und Drehzahl, Verschmutzung, Betriebsstunden und die Einstellungen der Betriebsarten (die aktive fett). „Jetzt abfragen“ stößt eine Abfrage an, wartet bis zu 8 s und zeigt dann die neuen Werte |
 | Test → Selbstprüfung | Einstellungen, PHP, je Filter eine echte Abfrage (nur lesend), Broker, Gateway-Abo, Dienst |
+| Test → Jetzt abfragen (Dienst) | Wie „Jetzt abfragen“, danach zeigt die Seite den Reiter Filter |
 | Test → Dienst neu starten | Beendet und startet den Dienst |
 | Logdateien | Die letzten Zeilen der Logdatei |
 
