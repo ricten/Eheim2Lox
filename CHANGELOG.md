@@ -1,0 +1,14 @@
+# Changelog Eheim2Lox
+
+Alle Änderungen am Plugin. Versionen nach Schema MAJOR.MINOR.PATCH (Bugfix → PATCH, Funktion → MINOR, umbenannte Topics → MAJOR).
+
+## [0.1.0] - 2026-12-08
+
+### Neu
+- Erste Version: Außenfilter EHEIM professionel 5e (350, 450, 600T, 700) über den lokalen WebSocket der EHEIM-Digital-Steuerung, ohne Cloud und ohne Anmeldung, bis zu vier Filter.
+- Dauerhafte Verbindung je Filter, Abfrage im Takt (Standard 10 s): Pumpe an/Wartungspause mit Restzeit, Betriebsart (Konstant, Bio, Puls, Manuell), aktueller Durchfluss in l/h (bzw. gal/h), Frequenz, Drehzahl in %, Verschmutzung, Stunden bis zur Reinigung, Betriebsstunden, Störung (Rotor, Luft, Temperatur), Kalibrierung, Fütterpause, die Einstellungen aller Betriebsarten, Modell, Firmware und Update-Hinweis; nur Änderungen und alle 5 Minuten alle Werte.
+- Befehle aus Loxone (ab Werk gesperrt): `pumpe`, `modus`, `konstant`, `manuell`, `bio_tag`, `bio_nacht`, `bio_tagesbeginn`, `bio_nachtbeginn`, `puls_hoch`, `puls_tief`, `puls_zeit_hoch`, `puls_zeit_tief`. Jeder Befehl mit Quittung, erst `ausgefuehrt`, wenn der Filter den neuen Wert meldet; wartende Reglerwerte werden durch neuere ersetzt.
+- Weboberfläche im LoxBerry Design System ohne JavaScript: Einstellungen, MQTT (mit Prüfung des Gateway-Abos), Einbindung in Loxone, Filter (Zustand und Einstellungen), Test (Selbstprüfung liest jeden Filter), Logdateien.
+- `status/ok`, `status/zaehler`, `status/ts`, Healthcheck (auch Störungen am Filter), Loglevel aus der Plugin-Verwaltung, automatische Updates über `release.cfg`.
+- Datenschutz: E-Mail-Adresse, Benutzername, WLAN-Daten, IP- und MAC-Adressen aus den Nachrichten des Filters werden verworfen, nie geloggt und nie gesendet.
+- Läuft mit PHP 7.4, 8.2, 8.3 und 8.4 ohne Zusatzmodule; `preinstall.sh` und `preupgrade.sh` prüfen PHP.
