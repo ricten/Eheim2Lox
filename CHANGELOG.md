@@ -8,6 +8,8 @@ Alle Änderungen am Plugin. Versionen nach Schema MAJOR.MINOR.PATCH (Bugfix → 
 - Alle Befehle am echten professionel 5e 450 geprüft (Bio, Konstant, Puls, Manuell, Betriebsart, Pumpe), Befund in SPEZIFIKATION.md. Am Verhalten des Plugins ändert sich nichts, die Topics bleiben gleich.
 - Beschreibung von `konstant` und `manuell_stufe` korrigiert: Der Filter speichert dafür keinen eigenen Wert, sondern meldet die Sollstufe der gerade laufenden Betriebsart. Der Reiter „Filter“ zeigt Konstant und Manuell deshalb nur noch, wenn diese Betriebsart läuft.
 - `laufzeit_h`: Der Zähler des Filters zählt Minuten, beginnt aber nicht beim Kauf (Beschreibung ergänzt).
+- Beschreibung des Befehls `modus` präzisiert: Bio und Puls starten mit den gespeicherten Werten, Konstant und Manuell mit dem aktuellen Durchfluss.
+- Doku ergänzt: Wiki-Seiten (`docs/wiki`), Text fürs LoxBerry-Wiki und Forenbeitrag.
 
 ## [0.1.0] - 2026-12-08
 

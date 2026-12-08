@@ -54,6 +54,7 @@ Die vollständige Liste steht im Plugin unter „Einbindung in Loxone“. Einen 
 - Tests: `php tests/run.php` (Unit, Fake-Filter, Ende-zu-Ende mit Fake-Broker, Healthcheck, Oberfläche, Build) und `bash tests/test_phpcheck.sh`.
 - Bauen: `bash build.sh` erzeugt `eheim2lox-<version>.zip` und `eheim2lox.zip`.
 - Protokoll und Befunde stehen in [SPEZIFIKATION.md](SPEZIFIKATION.md), die Regeln in [CLAUDE.md](CLAUDE.md).
+- Ausführliche Doku: [docs/wiki](docs/wiki/Home.md) (Installation, Konfiguration, Topics, Loxone, Fehlersuche), Text fürs LoxBerry-Wiki in [docs/loxberry-wiki](docs/loxberry-wiki/), Forenbeitrag in [docs/forum](docs/forum/loxforum_beitrag.md).
 
 Nicht von EHEIM. „EHEIM“ und „professionel“ sind Marken ihrer Inhaber.
 

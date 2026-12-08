@@ -13,7 +13,7 @@ final class EheimBefehle
     /** Befehl => Bezeichnung. */
     public const LISTE = [
         'pumpe' => 'Pumpe an (1) oder Wartungspause (0, der Filter läuft danach von selbst wieder an)',
-        'modus' => 'Betriebsart: 1 Konstant, 2 Bio, 3 Puls, 4 Manuell (mit den im Filter gespeicherten Werten)',
+        'modus' => 'Betriebsart: 1 Konstant, 2 Bio, 3 Puls, 4 Manuell (Bio und Puls mit den im Filter gespeicherten Werten, Konstant und Manuell mit dem aktuellen Durchfluss)',
         'konstant' => 'Konstanter Durchfluss in l/h (nächste Stufe des Filters), schaltet auf Konstant',
         'manuell' => 'Feste Drehzahl Stufe 1–15, schaltet auf Manuell',
         'bio_tag' => 'Bio: Durchfluss am Tag in l/h, schaltet auf Bio',

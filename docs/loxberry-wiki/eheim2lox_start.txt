@@ -1,0 +1,169 @@
+====== Eheim2Lox ======
+
+===== Plugin-Daten =====
+
+^ Autor | Rico Tengler |
+^ Logo | {{:plugins:eheim2lox:eheim2lox.png?64|Eheim2Lox}} |
+^ Status | BETA |
+^ Version | 0.1.1 |
+^ Min. LB Version | 4.0.0.0 |
+^ Release Download | https://github.com/ricten/Eheim2Lox/releases/latest/download/eheim2lox.zip |
+^ Pre-Release Download | - |
+^ Quellcode | [[https://github.com/ricten/Eheim2Lox|github.com/ricten/Eheim2Lox]] (MIT-Lizenz) |
+^ Beschreibung | Bindet den Außenfilter EHEIM professionel 5e (350, 450, 600T, 700) lokal an den Loxone Miniserver an: Pumpe, Betriebsart, Durchfluss, Verschmutzung, Störung und die Einstellungen der Betriebsarten per MQTT, dazu Befehle aus Loxone (Wartungspause, Betriebsart, Durchfluss, Zeiten), ab Werk gesperrt und mit Quittung. Ohne Cloud und ohne Anmeldung. |
+^ Sprachen | DE |
+^ Diskussion | - |
+
+----
+
+===== 1. Überblick =====
+
+**Eheim2Lox** verbindet sich im eigenen Netz mit der EHEIM-Digital-Steuerung eines **professionel 5e** (WebSocket ''ws://<adresse>/ws'', so wie die eigene Weboberfläche des Filters) und stellt den Zustand als **MQTT-Topics** auf dem MQTT-Broker des LoxBerry bereit. Das LoxBerry-MQTT-Gateway macht daraus **virtuelle Eingänge** für den Miniserver. In der Gegenrichtung nimmt das Plugin **Befehle** aus Loxone an.
+
+  Filter (WLAN)  <->  Eheim2Lox (LoxBerry)  ->  MQTT-Broker  ->  MQTT-Gateway  ->  Miniserver
+
+**Stand: Beta.** Lesen und alle Befehle sind an einem echten professionel 5e 450 (Firmware 1.0.32) geprüft. Die Modelle 350, 600T und 700 und US-Einheiten sind nach dem Protokoll umgesetzt, aber ungetestet. Das Plugin ist nicht von EHEIM. Rückmeldungen sind ausdrücklich erwünscht.
+
+Eigenschaften:
+
+  * Bis zu **vier Filter**, je Filter eine dauerhafte Verbindung, Abfrage alle 5 bis 300 Sekunden (Standard 10)
+  * **Lesen:** Pumpe an bzw. Wartungspause mit Restzeit, Betriebsart, aktueller Durchfluss (l/h bzw. gal/h), Frequenz, Drehzahl, Verschmutzung, Stunden bis zur Reinigung, Betriebsstunden, Störung (Rotor, Luft, Temperatur), Kalibrierung, Fütterpause, Einstellungen von Bio und Puls, Modell, Firmware, Update-Hinweis
+  * **Befehle aus Loxone** (ab Werk gesperrt, mit Quittung): ''pumpe'', ''modus'', ''konstant'', ''manuell'', ''bio_tag'', ''bio_nacht'', ''bio_tagesbeginn'', ''bio_nachtbeginn'', ''puls_hoch'', ''puls_tief'', ''puls_zeit_hoch'', ''puls_zeit_tief''
+  * Veröffentlicht nur **Änderungen** (alle 5 Minuten alle Werte)
+  * MQTT-Broker des LoxBerry **oder eigener Broker**
+  * Lebenszeichen (''eheim/status/ok'', ''zaehler'', ''ts''), Autostart, Watchdog, Healthcheck (meldet auch Störungen am Filter)
+  * **Datenschutz:** Der Filter schickt in seinen Nachrichten auch E-Mail-Adresse und Benutzername des EHEIM-Kontos, WLAN-Name, das Passwort seines Access Points sowie IP- und MAC-Adressen. Das Plugin verwirft diese Daten; sie stehen nie im Log, in MQTT oder in der Oberfläche
+
+===== 2. Installation =====
+
+**Voraussetzung:** LoxBerry 4.0 mit **PHP 7.4 oder neuer** (Debian 11, 12 und 13 bringen PHP 7.4 bis 8.4 mit). Die Installation prüft das und bricht sonst mit einem Hinweis im Installationslog ab. Der Filter muss im WLAN des Hauses hängen (nicht im eigenen Access-Point-Modus); am besten im Router eine feste IP vergeben.
+
+  - ZIP von der Release-Seite herunterladen oder im LoxBerry-Shop installieren.
+  - LoxBerry → **Plugin-Verwaltung** → **Plugin installieren**. Die Installation startet den Dienst.
+  - Plugin **Eheim2Lox** öffnen, Reiter **Einstellungen**: Name (z. B. ''filter'') und Adresse des Filters eintragen, speichern.
+  - Im **MQTT Gateway** das Abo ''eheim/#'' eintragen (siehe 5.1). Der Reiter **MQTT** zeigt, ob es steht.
+  - Reiter **Test** → **Selbstprüfung** (liest jeden Filter einmal). Die Werte erscheinen im Reiter **Filter** und unter ''eheim/<filter>/*''.
+
+==== 2.1 Update ====
+
+Als Update installieren. Die Konfiguration bleibt erhalten; neue Einstellungen ergänzt das Plugin automatisch mit Standardwerten.
+
+**Automatische Updates:** Eheim2Lox ist für die Update-Funktion der Plugin-Verwaltung vorbereitet (''release.cfg'' im GitHub-Repository). Die Einstellung (//Aus//, //Benachrichtigen//, //Releases//) lässt sich in der Plugin-Verwaltung ändern.
+
+**Immer das neueste Release:** [[https://github.com/ricten/Eheim2Lox/releases/latest/download/eheim2lox.zip|eheim2lox.zip]] (ZIP ohne Version im Dateinamen, zeigt immer auf die aktuelle Version).
+
+==== 2.2 Deinstallation ====
+
+Plugin entfernen. Dienst und RAM-Daten werden gelöscht.
+
+===== 3. Konfiguration (LoxBerry) =====
+
+Reiter: **Einstellungen · MQTT · Einbindung in Loxone · Filter · Test · Logdateien**. Änderungen wirken ohne Neustart; jeder Reiter speichert nur seine eigenen Einstellungen.
+
+==== 3.1 Einstellungen ====
+
+^ Einstellung ^ Standard ^ Beschreibung ^
+| Filter (bis zu 4) | leer | je Zeile: aktiv, Name im Topic (nur a–z, 0–9, _ und -, nicht „befehl“ oder „status“), Adresse (IP oder Hostname) |
+| Abfragen alle … Sekunden | 10 | 5–300 |
+| Befehle freigeben | aus | erlaubt alle Befehle aus Loxone |
+
+Hängen mehrere EHEIM-Geräte im EHEIM-Netz zusammen, die Adresse des Filters selbst eintragen.
+
+==== 3.2 MQTT-Broker (Reiter MQTT) ====
+
+Oben zeigt ein farbiges Feld das **Gateway-Abo** (grün ab einem passenden Abo, rot nur ohne Abo).
+
+^ Einstellung ^ Standard ^ Beschreibung ^
+| Eigenen MQTT-Broker verwenden | aus | Aus: Broker des LoxBerry (Zugangsdaten verwaltet LoxBerry) |
+| Host/IP, Port | - / 1883 | Eigener Broker (ohne TLS) |
+| Benutzer, Passwort | leer | Optional; das Passwort wird nie angezeigt oder geloggt |
+
+==== 3.3 Filter, Test und Logdateien ====
+
+^ Seite ^ Wirkung ^
+| Filter | je Filter Pumpe, Störung, Betriebsart, Durchfluss mit Frequenz und Drehzahl, Verschmutzung, Betriebsstunden und die Einstellungen der Betriebsarten (die aktive fett); „Jetzt abfragen“ |
+| Test → Selbstprüfung | Einstellungen, PHP, je Filter eine echte Abfrage (nur lesend), Broker, Gateway-Abo, Dienst |
+| Test → Dienst neu starten | Beendet und startet den Dienst |
+| Logdateien | Die letzten Zeilen der Logdatei |
+
+Der Loglevel wird in der LoxBerry-Plugin-Verwaltung eingestellt.
+
+===== 4. MQTT-Topics (Referenz) =====
+
+Schema ''eheim/<filter>/<wert>'', Zahlen mit Punkt ohne Einheit, Zustände 0/1, nicht retained. Die vollständige Liste steht im [[https://github.com/ricten/Eheim2Lox/blob/main/docs/wiki/MQTT-Topics.md|Repository]] und im Plugin im Reiter //Einbindung in Loxone//.
+
+^ Topic ^ Bedeutung ^
+| ''…/online'' | 1 = Filter antwortet (0 erst nach zwei Fehlschlägen in Folge) |
+| ''…/pumpe'', ''…/pause_rest'' | 1 = Pumpe läuft, 0 = Wartungspause; Restzeit der Pause in s |
+| ''…/modus'', ''…/modus_text'' | Betriebsart: 1 Konstant, 2 Bio, 3 Puls, 4 Manuell |
+| ''…/durchfluss'', ''…/frequenz'', ''…/drehzahl'' | aktueller Durchfluss (l/h), Frequenz (Hz), Drehzahl (%) |
+| ''…/verschmutzung'', ''…/service_h'' | Verschmutzung 5–100 %, Stunden bis zur Reinigung |
+| ''…/laufzeit_h'' | Betriebsstunden laut Zähler des Filters (zählt nicht ab Kauf) |
+| ''…/stoerung'', ''…/stoerung_text'' | 0 keine, 1 Rotor blockiert, 2 Luft im Filter, 3 Temperatur zu hoch, 9 andere |
+| ''…/bio_tag'', ''…/bio_nacht'', ''…/bio_tagesbeginn'', ''…/bio_nachtbeginn'' | Bio: Durchfluss Tag/Nacht (l/h), Beginn in Minuten seit Mitternacht |
+| ''…/puls_hoch'', ''…/puls_tief'', ''…/puls_zeit_hoch'', ''…/puls_zeit_tief'' | Puls: Durchfluss (l/h) und Dauer (s) |
+| ''…/konstant'', ''…/manuell_stufe'' | Sollwert der laufenden Betriebsart (der Filter speichert für Konstant und Manuell keinen eigenen Wert) |
+| ''…/modell'', ''…/firmware'', ''…/update'' | Modell, Firmware, 1 = neue Firmware verfügbar |
+| ''eheim/status/ok'' | 1 = alle Filter erreichbar und Einstellungen vollständig; der Broker setzt 0, wenn der Dienst abbricht |
+| ''eheim/status/zaehler'' | Lebenszeichen 0–999, zählt alle 10 s |
+| ''eheim/status/ts'' | Zeitstempel des letzten Lebenszeichens |
+| ''eheim/befehl/<filter>/<befehl>'' | Eingang für Befehle (siehe 5.3), Quittung unter ''…/quittung'' |
+
+===== 5. Miniserver Anbindung =====
+
+==== 5.1 MQTT-Gateway ====
+
+Das Abonnement ''eheim/#'' trägt das Plugin nur beim **Gateway V1** selbst ein. Das **Gateway V2** liest die Abo-Datei von Plugins nicht: Dort ''eheim/#'' **von Hand** im MQTT Gateway unter Abonnements eintragen (das Plugin prüft es im Reiter MQTT). ''eheim/status/ok'' und ''eheim/status/zaehler'' im Gateway auf **No Cache** stellen.
+
+==== 5.2 Virtuelle Eingänge ====
+
+Das Gateway ersetzt ''/'' durch ''_'': ''eheim/filter/durchfluss'' wird zu ''eheim_filter_durchfluss''. Die Tabelle aller Eingänge zeigt das Plugin im Reiter //Einbindung in Loxone//. ''…_modus_text'', ''…_stoerung_text'', ''…_modell'' und ''…_firmware'' als **virtuelle Texteingänge** anlegen.
+
+==== 5.3 Befehle ====
+
+Ab Werk gesperrt, im Reiter //Einstellungen// freizugeben. Virtueller Ausgang: Adresse ''/dev/udp/<LoxBerry-IP>/<UDP-Port>'' (Standard 11884, steht im Plugin im Reiter „Einbindung in Loxone“), Befehl bei EIN ''publish eheim/befehl/<filter>/<befehl> <wert>'' (ohne HTTP-Header/Body).
+
+^ Befehl ^ Wert ^ Wirkung ^
+| ''pumpe'' | 0 / 1 | 1 = Pumpe an, 0 = Wartungspause (der Filter zählt 10 Minuten herunter und läuft dann laut EHEIM von selbst wieder an; ''pumpe 1'' startet ihn früher) |
+| ''modus'' | 1–4 oder ''konstant'', ''bio'', ''puls'', ''manuell'' | Betriebsart wechseln (Bio und Puls mit den gespeicherten Werten, Konstant und Manuell mit dem aktuellen Durchfluss) |
+| ''konstant'' | l/h | konstanter Durchfluss, schaltet auf Konstant |
+| ''manuell'' | 1–15 | feste Drehzahl-Stufe, schaltet auf Manuell |
+| ''bio_tag'', ''bio_nacht'' | l/h | Durchfluss am Tag bzw. in der Nacht, schaltet auf Bio |
+| ''bio_tagesbeginn'', ''bio_nachtbeginn'' | HH:MM oder Minuten 0–1439 | Beginn von Tag bzw. Nacht, schaltet auf Bio |
+| ''puls_hoch'', ''puls_tief'' | l/h | hoher bzw. niedriger Durchfluss, schaltet auf Puls |
+| ''puls_zeit_hoch'', ''puls_zeit_tief'' | 10–300 s (Schritt 5) | Dauer, schaltet auf Puls |
+
+Durchflüsse wählt der Filter in 15 festen Stufen (beim 450 von 400 bis 980 l/h); das Plugin nimmt die nächstliegende. Die Einstellungen bleiben im Filter gespeichert.
+
+**Quittung:** Unter ''eheim/befehl/<filter>/<befehl>/quittung'' meldet das Plugin zuerst ''angenommen'' und dann ''ausgefuehrt'' (erst wenn der Filter den neuen Wert meldet) oder ''abgelehnt: <Grund>''. Je Filter und Befehl wartet höchstens einer; ein neuerer gleichen Namens ersetzt einen noch wartenden (gut für Regler).
+
+===== 6. Tipps & Tricks =====
+
+  * ''eheim_filter_verschmutzung'' oder ''…_service_h'' für eine Erinnerung zur Filterreinigung nutzen.
+  * ''eheim_filter_stoerung'' größer 0 als Alarm melden (Rotor blockiert, Luft im Filter, Temperatur zu hoch).
+  * Beim Füttern ''pumpe 0'' senden: Der Filter macht seine Wartungspause und zählt 10 Minuten herunter (''…_pause_rest''), danach läuft er laut EHEIM von selbst wieder an; ''pumpe 1'' startet ihn früher.
+  * Der berechnete Durchfluss schwankt kurz nach einem Wechsel der Betriebsart, im Puls-Betrieb und beim Anlaufen stark (einzeln über der höchsten Stufe). Für Logik in Loxone besser einen geglätteten Wert oder die Einstellungen (''bio_tag'' usw.) verwenden.
+  * ''eheim_status_zaehler'' im Miniserver überwachen: bleibt er stehen, läuft der Dienst nicht mehr.
+
+===== 7. FAQ / Troubleshooting =====
+
+^ Symptom ^ Ursache / Lösung ^
+| Installation bricht ab: „Dieses Plugin braucht PHP 7.4 oder neuer …“ | Auf dem LoxBerry läuft ein älteres PHP. Debian-Upgrade siehe [[https://wiki.loxberry.de/installation_von_loxberry/upgrade_distribution/start|Anleitung im LoxBerry-Wiki]] |
+| „Zeitüberschreitung: der Filter antwortet nicht“ | Filter ohne Strom oder nicht im WLAN, oder die Adresse stimmt nicht |
+| „Verbindung zum Filter nicht möglich (Adresse prüfen)“ | An der Adresse antwortet kein Gerät auf Port 80 |
+| „Das Gerät meldet HTTP 404 für /ws“ | An der Adresse ist keine EHEIM-Digital-Steuerung |
+| „An dieser Adresse ist kein EHEIM professionel 5e“ | Die Adresse gehört zu einem anderen EHEIM-Gerät; die Adresse des Filters selbst eintragen |
+| „Mehrere Filter im EHEIM-Netz“ | Die Adresse des gewünschten Filters selbst eintragen |
+| Befehl: „abgelehnt: Befehle sind gesperrt“ | Im Reiter Einstellungen freigeben |
+| Befehl: „abgelehnt: Der Filter hat den Befehl nicht übernommen“ | Der Filter hat den Wert nach 8 s nicht gemeldet; Verbindung und Log prüfen |
+| Keine Werte in Loxone, aber in MQTT | Gateway V2: Abo ''eheim/#'' von Hand eintragen |
+| ''konstant'' zeigt einen Wert, obwohl Bio läuft | Der Filter meldet die Sollstufe der laufenden Betriebsart; einen eigenen Konstant-Wert speichert er nicht |
+| In ''start-error.log'' steht einmal „log_db_queryid: Could not find database entry“ | Harmlos: Beim allerersten Start kennt die LoxBerry-Logbibliothek die neue Logdatei noch nicht |
+
+Weitere Hinweise: [[https://github.com/ricten/Eheim2Lox/blob/main/docs/wiki/Fehlersuche.md|Fehlersuche im Repository]].
+
+===== 8. Changelog =====
+
+^ Version ^ Änderung ^
+| 0.1.1 | Alle Befehle am echten professionel 5e 450 geprüft; Beschreibung von ''konstant'', ''manuell_stufe'' und ''laufzeit_h'' korrigiert, Reiter Filter zeigt Konstant und Manuell nur bei laufender Betriebsart |
+| 0.1.0 | Erste Version (Beta): bis zu vier Filter lokal per WebSocket, Zustand, Störung, Verschmutzung und Einstellungen per MQTT, Befehle (ab Werk gesperrt, mit Quittung), PHP-Prüfung bei Installation und Update, Weboberfläche im LoxBerry Design System |
